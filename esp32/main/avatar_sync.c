@@ -441,7 +441,14 @@ static bool busy_with_reserve(size_t reserve) {
            heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) < reserve ||
            !noise_tx_has_dma_headroom(NULL) || !noise_tx_has_contiguous_dma_headroom();
 }
-static bool busy(void) { return busy_with_reserve(48 * 1024); }
+static bool busy(void) {
+#if CONFIG_MUSE_BOARD_M5STACK_STICKS3
+    // StickS3 can idle below 48 KiB. Keep the separate DMA and activity checks.
+    return busy_with_reserve(16 * 1024);
+#else
+    return busy_with_reserve(48 * 1024);
+#endif
+}
 static bool cancelled(unsigned generation) {
     return generation != atomic_load(&s_generation) || atomic_load(&s_source) != MUSE_AVATAR_PERSONAL;
 }
