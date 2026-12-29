@@ -34,6 +34,9 @@
 #include "muse_lang.h"
 #include "muse_link.h"
 #include "muse_settings.h"
+#if CONFIG_MUSE_AVATAR_SYNC
+#include "muse_avatar.h"
+#endif
 #include "muse_state.h"
 #include "muse_text.h"
 #include "muse_voice.h"
@@ -85,6 +88,9 @@ typedef enum {
 #if CONFIG_MUSE_SMALL_FULL_REPLY
     ITEM_TEXT,
 #endif
+#if CONFIG_MUSE_AVATAR_SYNC
+    ITEM_AVATAR,
+#endif
     ITEM_PHONE,
     ITEM_WIFI,
 #if CONFIG_MUSE_VIDEO
@@ -118,6 +124,9 @@ static const char *const ITEM_NAMES[ITEM_COUNT] = {
 #if CONFIG_MUSE_SMALL_FULL_REPLY
     [ITEM_TEXT] = "Text size",
 #endif
+#if CONFIG_MUSE_AVATAR_SYNC
+    [ITEM_AVATAR] = "Avatar",
+#endif
     [ITEM_PHONE] = "Phone setup",
     [ITEM_WIFI] = "Wi-Fi",
 #if CONFIG_MUSE_VIDEO
@@ -150,6 +159,9 @@ static const char *const ITEM_ACTIONS[ITEM_COUNT] = {
     [ITEM_SLEEP] = "Change",
 #if CONFIG_MUSE_SMALL_FULL_REPLY
     [ITEM_TEXT] = "Change",
+#endif
+#if CONFIG_MUSE_AVATAR_SYNC
+    [ITEM_AVATAR] = "Toggle",
 #endif
     [ITEM_PHONE] = "Toggle",
     [ITEM_WIFI] = "Toggle",
@@ -345,6 +357,11 @@ static void value_text(int item, char *buf, size_t n)
 #if CONFIG_MUSE_SMALL_FULL_REPLY
     case ITEM_TEXT:
         strlcpy(buf, TEXT_NAMES[muse_settings_text_size()], n);
+        break;
+#endif
+#if CONFIG_MUSE_AVATAR_SYNC
+    case ITEM_AVATAR:
+        strlcpy(buf, muse_avatar_source() == MUSE_AVATAR_PERSONAL ? "My Muse" : "Built-in", n);
         break;
 #endif
     case ITEM_PHONE:
@@ -606,6 +623,11 @@ static void activate(int item, int direction)
 #if CONFIG_MUSE_SMALL_FULL_REPLY
     case ITEM_TEXT:
         muse_settings_set_text_size((muse_settings_text_size() + (direction < 0 ? COUNT(TEXT_NAMES) - 1 : 1)) % COUNT(TEXT_NAMES));
+        break;
+#endif
+#if CONFIG_MUSE_AVATAR_SYNC
+    case ITEM_AVATAR:
+        muse_avatar_select(muse_avatar_source() == MUSE_AVATAR_PERSONAL ? MUSE_AVATAR_BUILTIN : MUSE_AVATAR_PERSONAL);
         break;
 #endif
     case ITEM_PHONE:
