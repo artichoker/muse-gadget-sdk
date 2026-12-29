@@ -1,0 +1,48 @@
+name: StickS3 Japanese and My Muse
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['esp32/**', '.github/workflows/sticks3-ja.yml']
+permissions:
+  contents: read
+jobs:
+  firmware:
+    if: github.repository == 'artichoker/muse-gadget-sdk'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    container: espressif/idf:v6.0.3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and verify StickS3 app
+        working-directory: esp32
+        shell: bash
+        env:
+          MUSE_CJK: '1'
+          MUSE_SDK_TOKEN_FRAGMENT: ''
+        run: |
+          set -eo pipefail
+          source "$IDF_PATH/export.sh"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          echo >> devices/sdkconfig.muse-m5stack-sticks3
+          echo CONFIG_MUSE_AVATAR_SYNC=y >> devices/sdkconfig.muse-m5stack-sticks3
+          build=$(bash tools/muse/board.sh dir sticks3)
+          bash tools/muse/board.sh build sticks3 || { tail -100 "$build/muse_build.log"; exit 1; }
+          grep -Fxq CONFIG_MUSE_CJK_FONT=y "$build/sdkconfig"
+          grep -Fxq CONFIG_MUSE_AVATAR_SYNC=y "$build/sdkconfig"
+          grep -Fxq 'CONFIG_GADGET_SDK_TOKEN=""' "$build/sdkconfig"
+          grep -Fxq 'CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions_muse_8mb.csv"' "$build/sdkconfig"
+          test "$(stat -c %s "$build/muse-gadget.bin")" -le "$((0x3E0000))"
+          mkdir -p ../output
+          cp "$build/muse-gadget.bin" ../output/sticks3-ja.bin
+          cp "$build/partition_table/partition-table.bin" ../output/
+          cd ../output
+          sha256sum *.bin > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sticks3-ja-my-muse
+          path: output/
+          if-no-files-found: error
+          retention-days: 14
